@@ -55,39 +55,36 @@ export default function SignUpPage() {
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Grupo con borde punteado (email + contraseña) */}
-                <div className="rounded-2xl border-2 border-dashed border-purple-300/70 p-4 space-y-4">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="email"
-                      className="block text-sm font-semibold text-slate-800"
-                    >
-                      Email
-                    </label>
-                    <input
-                      id="email"
-                      type="email"
-                      required
-                      placeholder="Ingresa tu correo electrónico"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm md:text-base outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-shadow"
-                    />
-                  </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="email"
+                    className="block text-sm font-semibold text-slate-800"
+                  >
+                    Email
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    placeholder="Ingresa tu correo electrónico"
+                    className="w-full rounded-xl border text-black border-slate-300 px-3 py-2 text-sm md:text-base outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-shadow"
+                  />
+                </div>
 
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="password"
-                      className="block text-sm font-semibold text-slate-800"
-                    >
-                      Contraseña
-                    </label>
-                    <input
-                      id="password"
-                      type="password"
-                      required
-                      placeholder="Ingresa tu contraseña"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm md:text-base outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-shadow"
-                    />
-                  </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="password"
+                    className="block text-sm font-semibold text-slate-800"
+                  >
+                    Contraseña
+                  </label>
+                  <input
+                    id="password"
+                    type="password"
+                    required
+                    placeholder="Ingresa tu contraseña"
+                    className="w-full rounded-xl border text-black border-slate-300 px-3 py-2 text-sm md:text-base outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-shadow"
+                  />
                 </div>
 
                 {/* Confirmación de contraseña */}
@@ -103,7 +100,7 @@ export default function SignUpPage() {
                     type="password"
                     required
                     placeholder="Confirma tu contraseña"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm md:text-base outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-shadow"
+                    className="w-full rounded-xl border text-black border-slate-300 px-3 py-2 text-sm md:text-base outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-shadow"
                   />
                 </div>
 
