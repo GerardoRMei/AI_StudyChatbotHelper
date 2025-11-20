@@ -17,7 +17,7 @@ export default function LoginPage() {
                     <img
                         src="/logo.png"
                         alt="Logo"
-                        className="w-24 md:w-28 lg:w-32 h-auto object-contain"
+                        className="w-32 md:w-36 lg:w-40 h-auto object-contain"
                     />
             </div>
 
@@ -35,7 +35,7 @@ export default function LoginPage() {
                     <img
                         src="/logo.png"
                         alt="Logo"
-                        className="w-16 md:w-20 h-auto object-contain"
+                        className="w-20 md:w-24 h-auto object-contain"
                     />
                 </div>
               </div>
