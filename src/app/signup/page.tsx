@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function SignUpPage() {
   // Estado para controlar el paso actual (1: Credenciales, 2: Datos Personales)
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
-
+  const router = useRouter();
   // Estado único para todos los datos del formulario
   const [formData, setFormData] = useState({
     email: "",
@@ -83,6 +84,7 @@ export default function SignUpPage() {
       console.log("Success:", data);
       alert("Registro exitoso");
       history.pushState(null, "", "/login");
+      router.push("/login");
     } catch (error) {
       console.error("Error:", error);
       alert(error || "Ocurrió un error al intentar registrarse");
@@ -273,10 +275,9 @@ export default function SignUpPage() {
                                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-slate-900 text-sm outline-none focus:ring-2 focus:ring-lime-400 focus:border-lime-400 transition-all bg-white"
                             >
                                 <option value="" disabled>Selecciona</option>
-                                <option value="masculino">Masculino</option>
-                                <option value="femenino">Femenino</option>
-                                <option value="otro">Otro</option>
-                                <option value="prefiero_no_decir">Prefiero no decir</option>
+                                <option value="male">Masculino</option>
+                                <option value="female">Femenino</option>
+                                <option value="other">Otro</option>
                             </select>
                         </div>
                     </div>
