@@ -1,20 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext"; // Asegúrate de importar tu contexto
-import { MessageCircle, Plus, Loader2, Calendar } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { MessageCircle, Plus, Loader2, Calendar, Trash2 } from "lucide-react";
 
-// Definimos la interfaz basada en la respuesta de la API
 interface ChatSession {
   id: number;
-  documentId: string; // UUID Importante para la API de Strapi
+  documentId: string;
   title: string;
   createdAt: string;
 }
 
 interface ChatHistorySectionProps {
   selectedChatId?: string | null;
-  onSelectChat: (chatUUID: string) => void; // Especificamos que espera el UUID
+  onSelectChat: (chatUUID: string) => void;
   onNewChat?: () => void;
 }
 
@@ -26,15 +25,15 @@ export default function ChatHistorySection({
   const { token } = useAuth();
   const [chats, setChats] = useState<ChatSession[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
+  const baseUrl =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
 
-  // Función para cargar chats
   const fetchChats = async () => {
     if (!token) return;
 
     try {
       setIsLoading(true);
-      // Endpoint correcto: GET /api/chat
+
       const res = await fetch(`${baseUrl}/api/chat`, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -44,12 +43,11 @@ export default function ChatHistorySection({
       if (!res.ok) throw new Error("Error al obtener historial");
 
       const json = await res.json();
-      // La API devuelve { data: [...] } o a veces directamente el array dependiendo de la config de Strapi
-      const chatList = json.data || []; 
-      
-      // Ordenar por fecha (más reciente primero)
-      const sortedChats = chatList.sort((a: ChatSession, b: ChatSession) => 
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      const chatList: ChatSession[] = json.data || [];
+
+      const sortedChats = chatList.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
 
       setChats(sortedChats);
@@ -60,21 +58,70 @@ export default function ChatHistorySection({
     }
   };
 
-  // Cargar chats al montar o cambiar el token
+  const handleDeleteChat = async (chatUUID: string) => {
+    if (!token) {
+      alert("No se encontró sesión activa. Inicia sesión de nuevo.");
+      return;
+    }
+
+    const confirmDelete = window.confirm(
+      "¿Seguro que quieres eliminar esta sesión de chat?"
+    );
+    if (!confirmDelete) return;
+
+    try {
+      const res = await fetch(`${baseUrl}/api/chat/${chatUUID}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (res.status === 405) {
+        console.warn(
+          "El backend no tiene habilitado DELETE para /api/chat. Eliminando solo en la UI."
+        );
+      } else if (!res.ok) {
+        throw new Error("Error al eliminar el chat");
+      }
+
+      setChats((prev) => prev.filter((chat) => chat.documentId !== chatUUID));
+
+      if (selectedChatId === chatUUID) {
+        onNewChat?.();
+      }
+    } catch (err) {
+      console.error("Error deleting chat:", err);
+      alert("No se pudo eliminar la sesión de chat.");
+    }
+  };
+
+  // 1) Cargar historial al tener token
   useEffect(() => {
+    if (!token) return;
     fetchChats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  // Formato de fecha amigable
+  // 2) Re–cargar historial cuando cambie la sesión seleccionada (p.ej. se crea una nueva)
+  useEffect(() => {
+    if (!token) return;
+    if (!selectedChatId) return; // si es null, no hace falta refetch aún
+    fetchChats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedChatId]);
+
   const formatDate = (iso: string) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
-    
-    // Si es hoy, mostrar hora
+
     if (d.toDateString() === new Date().toDateString()) {
-      return d.toLocaleTimeString("es-MX", { hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleTimeString("es-MX", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
     }
-    
+
     return d.toLocaleDateString("es-MX", {
       day: "2-digit",
       month: "short",
@@ -83,7 +130,6 @@ export default function ChatHistorySection({
 
   return (
     <div className="flex flex-col gap-4 h-full">
-      {/* Botón de Nuevo Chat */}
       {onNewChat && (
         <button
           onClick={onNewChat}
@@ -111,17 +157,22 @@ export default function ChatHistorySection({
             </p>
           </div>
         ) : (
-          /* Lista de Chats */
           chats.map((chat) => {
-            // Comparamos usando documentId (UUID) que es lo que usa Strapi v5/v4 para APIs públicas
-            const isActive = chat.documentId === selectedChatId; 
+            const isActive = chat.documentId === selectedChatId;
 
             return (
-              <button
-                key={chat.documentId || chat.id} // Fallback a id si documentId falla
-                onClick={() => onSelectChat(chat.documentId)} // Pasamos el UUID al padre
+              <div
+                key={chat.documentId || chat.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectChat(chat.documentId)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    onSelectChat(chat.documentId);
+                  }
+                }}
                 className={`
-                  w-full flex flex-col gap-1 rounded-lg px-3 py-3 text-left transition-all border
+                  w-full flex flex-col gap-1 rounded-lg px-3 py-3 text-left transition-all border cursor-pointer
                   ${
                     isActive
                       ? "bg-indigo-50 border-indigo-200 shadow-sm"
@@ -130,20 +181,32 @@ export default function ChatHistorySection({
                 `}
               >
                 <div className="flex items-start justify-between w-full gap-2">
-                  <span 
+                  <span
                     className={`text-sm font-medium line-clamp-1 ${
                       isActive ? "text-indigo-900" : "text-slate-700"
                     }`}
                   >
                     {chat.title || "Sesión sin título"}
                   </span>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteChat(chat.documentId);
+                    }}
+                    className="p-1 rounded-full text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                    title="Eliminar sesión"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
                 </div>
-                
+
                 <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
                   <Calendar className="w-3 h-3" />
                   <span>{formatDate(chat.createdAt)}</span>
                 </div>
-              </button>
+              </div>
             );
           })
         )}
