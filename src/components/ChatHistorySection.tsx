@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChatSummary } from "@/types/chat";
-import { Clock, MessageCircle, Plus } from "lucide-react";
+import { useAuth } from "../context/AuthContext"; // Asegúrate de importar tu contexto
+import { MessageCircle, Plus, Loader2, Calendar } from "lucide-react";
+
+// Definimos la interfaz basada en la respuesta de la API
+interface ChatSession {
+  id: number;
+  documentId: string; // UUID Importante para la API de Strapi
+  title: string;
+  createdAt: string;
+}
 
 interface ChatHistorySectionProps {
   selectedChatId?: string | null;
-  onSelectChat: (chatId: string) => void;
+  onSelectChat: (chatUUID: string) => void; // Especificamos que espera el UUID
   onNewChat?: () => void;
 }
 
@@ -15,32 +23,58 @@ export default function ChatHistorySection({
   onSelectChat,
   onNewChat,
 }: ChatHistorySectionProps) {
-  const [chats, setChats] = useState<ChatSummary[]>([]);
+  const { token } = useAuth();
+  const [chats, setChats] = useState<ChatSession[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
 
+  // Función para cargar chats
+  const fetchChats = async () => {
+    if (!token) return;
+
+    try {
+      setIsLoading(true);
+      // Endpoint correcto: GET /api/chat
+      const res = await fetch(`${baseUrl}/api/chat`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!res.ok) throw new Error("Error al obtener historial");
+
+      const json = await res.json();
+      // La API devuelve { data: [...] } o a veces directamente el array dependiendo de la config de Strapi
+      const chatList = json.data || []; 
+      
+      // Ordenar por fecha (más reciente primero)
+      const sortedChats = chatList.sort((a: ChatSession, b: ChatSession) => 
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+
+      setChats(sortedChats);
+    } catch (err) {
+      console.error("Error fetching chats:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Cargar chats al montar o cambiar el token
   useEffect(() => {
-    const fetchChats = async () => {
-      try {
-        setIsLoading(true);
-        // TODO:  Ajustar a endpoint que ya tenemos
-        const res = await fetch("/api/chats");
-        if (!res.ok) throw new Error("Error al obtener historial de chats");
-
-        const data = await res.json();
-        setChats(data.chats);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     fetchChats();
-  }, []);
+  }, [token]);
 
+  // Formato de fecha amigable
   const formatDate = (iso: string) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
+    
+    // Si es hoy, mostrar hora
+    if (d.toDateString() === new Date().toDateString()) {
+      return d.toLocaleTimeString("es-MX", { hour: '2-digit', minute: '2-digit' });
+    }
+    
     return d.toLocaleDateString("es-MX", {
       day: "2-digit",
       month: "short",
@@ -48,63 +82,72 @@ export default function ChatHistorySection({
   };
 
   return (
-    <aside className="w-full bg-emerald-500/90 rounded-3xl p-4 shadow-md flex flex-col gap-3 text-white">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Clock className="w-4 h-4" />
-          Estudios anteriores
-        </h2>
+    <div className="flex flex-col gap-4 h-full">
+      {/* Botón de Nuevo Chat */}
+      {onNewChat && (
+        <button
+          onClick={onNewChat}
+          className="flex items-center justify-center gap-2 w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm"
+        >
+          <Plus className="w-4 h-4" />
+          Nueva Sesión
+        </button>
+      )}
 
-        {onNewChat && (
-          <button
-            type="button"
-            onClick={onNewChat}
-            className="p-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 transition"
-            title="Nuevo chat"
-          >
-            <Plus className="w-3 h-3" />
-          </button>
-        )}
-      </div>
+      <div className="flex-1 overflow-y-auto space-y-1 pr-1">
+        {isLoading && chats.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 text-slate-400 gap-2">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span className="text-xs">Cargando historial...</span>
+          </div>
+        ) : chats.length === 0 ? (
+          <div className="text-center py-8 px-4">
+            <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
+              <MessageCircle className="w-6 h-6 text-slate-300" />
+            </div>
+            <p className="text-sm text-slate-500 font-medium">No hay historial</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Tus sesiones de estudio guardadas aparecerán aquí.
+            </p>
+          </div>
+        ) : (
+          /* Lista de Chats */
+          chats.map((chat) => {
+            // Comparamos usando documentId (UUID) que es lo que usa Strapi v5/v4 para APIs públicas
+            const isActive = chat.documentId === selectedChatId; 
 
-      <div className="bg-emerald-600/70 rounded-2xl p-3 space-y-2 max-h-60 overflow-y-auto">
-        {isLoading && (
-          <p className="text-xs text-emerald-100">Cargando historial...</p>
-        )}
-
-        {!isLoading && chats.length === 0 && (
-          <p className="text-xs text-emerald-100">
-            Todavía no tienes chats guardados.
-          </p>
-        )}
-
-        {chats.map((chat) => {
-          const isActive = chat.id === selectedChatId;
-
-          return (
-            <button
-              key={chat.id}
-              type="button"
-              onClick={() => onSelectChat(chat.id)}
-              className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs text-left transition ${
-                isActive
-                  ? "bg-emerald-900/70"
-                  : "bg-emerald-500/80 hover:bg-emerald-700/80"
-              }`}
-            >
-              <div className="flex items-center gap-2 overflow-hidden">
-                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-900/60 flex-shrink-0">
-                  <MessageCircle className="w-3 h-3" />
+            return (
+              <button
+                key={chat.documentId || chat.id} // Fallback a id si documentId falla
+                onClick={() => onSelectChat(chat.documentId)} // Pasamos el UUID al padre
+                className={`
+                  w-full flex flex-col gap-1 rounded-lg px-3 py-3 text-left transition-all border
+                  ${
+                    isActive
+                      ? "bg-indigo-50 border-indigo-200 shadow-sm"
+                      : "bg-white border-transparent hover:bg-slate-50 hover:border-slate-100"
+                  }
+                `}
+              >
+                <div className="flex items-start justify-between w-full gap-2">
+                  <span 
+                    className={`text-sm font-medium line-clamp-1 ${
+                      isActive ? "text-indigo-900" : "text-slate-700"
+                    }`}
+                  >
+                    {chat.title || "Sesión sin título"}
+                  </span>
                 </div>
-                <span className="truncate">{chat.title}</span>
-              </div>
-              <span className="text-[10px] text-emerald-100 flex-shrink-0 ml-2">
-                {formatDate(chat.createdAt)}
-              </span>
-            </button>
-          );
-        })}
+                
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                  <Calendar className="w-3 h-3" />
+                  <span>{formatDate(chat.createdAt)}</span>
+                </div>
+              </button>
+            );
+          })
+        )}
       </div>
-    </aside>
+    </div>
   );
 }
