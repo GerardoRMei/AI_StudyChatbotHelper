@@ -4,6 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { StudyFile } from "../types/file";
 import { Trash2, Upload } from "lucide-react";
 
+type BackendStudyFile = StudyFile & {
+  documentId?: string;
+  summary?: string;
+  url?: string;
+  size?: number;
+  chunksCount?: number;
+};
+
 function getFileType(name: string) {
   const ext = name.split(".").pop()?.toLowerCase();
   if (ext === "pdf") return "pdf";
@@ -12,26 +20,70 @@ function getFileType(name: string) {
   return "other";
 }
 
+const baseUrl =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
+
 export default function FileSection() {
-  const [files, setFiles] = useState<StudyFile[]>([]);
+  const [files, setFiles] = useState<BackendStudyFile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const getAuthData = () => {
+    if (typeof window === "undefined") return { token: null, studentId: null };
+    const token = localStorage.getItem("jwt");
+    const studentId = localStorage.getItem("studentId");
+    return { token, studentId };
+  };
 
   useEffect(() => {
     const fetchFiles = async () => {
+      const { token, studentId } = getAuthData();
+
+      if (!token || !studentId) {
+        console.warn(
+          "No hay jwt o studentId en localStorage, no se pueden cargar archivos."
+        );
+        return;
+      }
+
       try {
         setIsLoading(true);
-        const res = await fetch("/api/files");
+
+        const res = await fetch(
+          `${baseUrl}/api/documents/student/${studentId}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
         if (!res.ok) throw new Error("Error al obtener archivos");
         const data = await res.json();
-        setFiles(
-          data.files.map((f: any) => ({
-            ...f,
-            type: getFileType(f.name),
-          }))
-        );
+
+        const docs = Array.isArray(data.data)
+          ? data.data
+          : data.documents ?? [];
+
+        const mapped: BackendStudyFile[] = docs.map((d: any) => {
+          const fileName =
+            d.file?.name ?? d.title ?? "Documento sin título";
+
+          return {
+            id: d.documentId ?? String(d.id),
+            name: fileName,
+            type: getFileType(fileName),
+            documentId: d.documentId,
+            summary: d.summary,
+            url: d.file?.url ? `${baseUrl}${d.file.url}` : undefined,
+            size: d.file?.size,
+            chunksCount: d.chunksCount,
+          };
+        });
+
+        setFiles(mapped);
       } catch (err) {
         console.error(err);
       } finally {
@@ -42,28 +94,54 @@ export default function FileSection() {
     fetchFiles();
   }, []);
 
+  //Subir archivo → POST /api/documents/upload
   const handleFileChange = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const { token, studentId } = getAuthData();
+
+    if (!token || !studentId) {
+      alert("No se encontró sesión activa. Inicia sesión de nuevo.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("title", file.name);
+    formData.append("student", studentId); // el backend lo espera como entero (en string aquí)
 
     try {
       setIsUploading(true);
-      const res = await fetch("/api/files", {
+
+      const res = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
         body: formData,
       });
 
       if (!res.ok) throw new Error("Error al subir archivo");
       const data = await res.json();
 
-      const newFile: StudyFile = {
-        ...data.file,
-        type: getFileType(data.file.name),
+      const doc = data.data ?? data.document ?? data;
+
+      const fileName =
+        doc.file?.name ?? doc.title ?? file.name;
+
+      const newFile: BackendStudyFile = {
+        id: doc.documentId ?? String(doc.id),
+        name: fileName,
+        type: getFileType(fileName),
+        documentId: doc.documentId,
+        summary: doc.summary,
+        url: doc.file?.url ? `${baseUrl}${doc.file.url}` : undefined,
+        size: doc.file?.size,
+        chunksCount: doc.chunksCount,
       };
 
       setFiles((prev) => [...prev, newFile]);
@@ -76,16 +154,28 @@ export default function FileSection() {
     }
   };
 
+  //Eliminar archivo → DELETE /api/documents/{documentId}
   const handleDelete = async (id: string) => {
     const confirmDelete = window.confirm(
       "¿Seguro que quieres eliminar este archivo?"
     );
     if (!confirmDelete) return;
 
+    const { token } = getAuthData();
+
+    if (!token) {
+      alert("No se encontró sesión activa. Inicia sesión de nuevo.");
+      return;
+    }
+
     try {
-      const res = await fetch(`/api/files/${id}`, {
+      const res = await fetch(`${baseUrl}/api/documents/${id}`, {
         method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
+
       if (!res.ok) throw new Error("Error al eliminar archivo");
       setFiles((prev) => prev.filter((f) => f.id !== id));
     } catch (err) {

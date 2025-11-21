@@ -11,61 +11,65 @@ export default function LoginPage() {
   
 
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL  || "http://localhost:3000";
-  const handleSubmit = async(e: React.FormEvent) => {
-      e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-      if(!email || !password) {
-        alert("Por favor, completa todos los campos.");
-        return;
-      }
-
-      setIsLoading(true);
-
-      try{
-        const response = await fetch(`${baseUrl}/api/students/login`, {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer hmgOfEw2FANOgzFdRMRAtg==",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ email, password }),
-        }); 
-        
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data?.message ||
-            data?.error?.message ||
-            "Error al iniciar sesión"
-        );
-      }
-
-      if(typeof window !== "undefined") {
-        if(data?.jwt){
-          localStorage.setItem("authToken", data.jwt);
-        }
-        if(data?.student){
-          localStorage.setItem("studentData", JSON.stringify(data.student));
-        }
-        if(data?.user){
-          localStorage.setItem("userData", JSON.stringify(data.user));
-        } 
-      }
-
-      console.log("login success:", data);
-      alert("Inicio de sesión exitoso.");
-
-      history.pushState(null, "", "/chat");
-      router.push("/chat");
-
-    } catch (error:any) {
-      console.error("login error:", error);
-      alert(error?.message || "Error en el inicio de sesión.");
-    } finally {
-      setIsLoading(false);
-    }
+  if (!email || !password) {
+    alert("Por favor, completa todos los campos.");
+    return;
   }
+
+  setIsLoading(true);
+
+  try {
+    const response = await fetch(`${baseUrl}/api/students/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data?.message ||
+          data?.error?.message ||
+          "Error al iniciar sesión"
+      );
+    }
+
+    const { jwt, student, user } = data;
+
+    if (typeof window !== "undefined") {
+      if (jwt) {
+        localStorage.setItem("jwt", jwt);
+        localStorage.setItem("authToken", jwt);
+      }
+
+      if (student) {
+        localStorage.setItem("studentId", String(student.id));
+        localStorage.setItem("studentData", JSON.stringify(student));
+      }
+
+      if (user) {
+        localStorage.setItem("userData", JSON.stringify(user));
+      }
+    }
+
+    console.log("login success:", data);
+    alert("Inicio de sesión exitoso.");
+
+    router.push("/chat");
+  } catch (error: any) {
+    console.error("login error:", error);
+    alert(error?.message || "Error en el inicio de sesión.");
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   return (
     <div className="min-h-screen bg-white flex flex-col">

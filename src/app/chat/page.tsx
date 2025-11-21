@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChatMessage as ChatMessageType } from "../../types/chat";
 import ChatMessage from "../../components/ChatMessage";
 import ChatInput from "../../components/ChatInput";
@@ -18,6 +19,15 @@ const mockUser: User = {
   name: "Juan Pérez",
   email: "a01234567@tec.mx",
 };
+const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
+
+const getAuthData = () => {
+  if (typeof window === "undefined") return { token: null, studentId: null };
+  const token = localStorage.getItem("jwt");
+  const studentId = localStorage.getItem("studentId");
+  return { token, studentId };
+};
+
 
 // --- Componentes de Iconos (Inline para evitar dependencias externas) ---
 const MenuIcon = () => (
@@ -33,7 +43,16 @@ const XIcon = () => (
 // --- Componente UserBar Estilizado ---
 function UserBar({ user }: { user: User }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const initials = user.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+
+  const handleLogout = () => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("jwt");
+      localStorage.removeItem("studentId");
+    }
+    router.push("/login");
+  };
 
   return (
     <div className="relative">
@@ -43,7 +62,9 @@ function UserBar({ user }: { user: User }) {
         className="flex items-center gap-3 pl-2 pr-1 py-1 rounded-full hover:bg-slate-100 transition-colors"
       >
         <div className="hidden md:flex flex-col items-end mr-1">
-          <span className="text-sm font-medium text-slate-700">{user.name}</span>
+          <span className="text-sm font-medium text-slate-700">
+            {user.name}
+          </span>
           <span className="text-[10px] text-slate-500">{user.email}</span>
         </div>
         <div className="flex items-center justify-center w-9 h-9 rounded-full bg-indigo-600 text-white text-sm font-medium shadow-sm ring-2 ring-white">
@@ -60,7 +81,7 @@ function UserBar({ user }: { user: User }) {
           <button
             type="button"
             className="w-full text-left px-4 py-2 hover:bg-slate-50 text-red-600"
-            onClick={() => console.log("Cerrar sesión")}
+            onClick={handleLogout}
           >
             Cerrar sesión
           </button>
@@ -92,10 +113,10 @@ function Modal({ isOpen, onClose, title, children }: { isOpen: boolean; onClose:
 
 // --- Página Principal ---
 export default function ChatPage() {
-  // Estado de la lógica original
   const [messages, setMessages] = useState<ChatMessageType[]>([
     { id: uuid(), role: "assistant", content: "¿Qué aprenderemos hoy?", createdAt: new Date() },
   ]);
+  
   const [isLoading, setIsLoading] = useState(false);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
 
@@ -103,37 +124,96 @@ export default function ChatPage() {
   const [isSidebarOpen, setSidebarOpen] = useState(true);
   const [isMaterialsOpen, setMaterialsOpen] = useState(false);
 
-  // Lógica de envío (Preservada de source: 14-22)
-  const handleSend = async (text: string) => {
+  // HandleSend
+ const handleSend = async (text: string) => {
+    const { token, studentId } = getAuthData();
+    if (!token || !studentId) {
+      alert("Tu sesión ha expirado. Vuelve a iniciar sesión.");
+      return;
+    }
+
     const userMessage: ChatMessageType = {
-      id: uuid(), role: "user", content: text, createdAt: new Date(),
+      id: uuid(),
+      role: "user",
+      content: text,
+      createdAt: new Date(),
     };
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
 
     try {
-      const res = await fetch("/api/chat", {
+      // 1) Crear sesión si aún no existe
+      let sessionId = activeChatId;
+
+      if (!sessionId) {
+        const createRes = await fetch(`${baseUrl}/api/chat`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            title: "Sesión de Estudio",
+            student: Number(studentId), // la doc dice que student es número
+          }),
+        });
+
+        if (!createRes.ok) {
+          throw new Error("No se pudo crear la sesión de chat");
+        }
+
+        const created = await createRes.json();
+        // según la doc:
+        // POST /api/chat → { "data": { "id": 15, "documentId": "abc123def456" } }
+        const session = created.data ?? created;
+        sessionId = session.documentId ?? String(session.id);
+        setActiveChatId(sessionId);
+      }
+
+      // 2) Enviar mensaje a la sesión
+      const msgRes = await fetch(`${baseUrl}/api/chat/message`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
-          chatId: activeChatId ?? undefined,
-          messages: [...messages, userMessage].map((m) => ({ role: m.role, content: m.content })),
+          sessionId, // ← documentId string, como dice la doc
+          message: text,
+          role: "user",
         }),
       });
-      if (!res.ok) throw new Error("Error en el servidor");
-      const data = await res.json();
-      
-      const assistantMessage: ChatMessageType = {
-        id: uuid(), role: "assistant", content: data.reply, createdAt: new Date(),
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
 
-      if (data.chatId && !activeChatId) setActiveChatId(data.chatId);
+      if (!msgRes.ok) {
+        throw new Error("Error al enviar el mensaje");
+      }
+
+      const msgData = await msgRes.json();
+
+      const assistantContent =
+        msgData.assistantMessage?.content ??
+        msgData.data?.assistantMessage?.content ??
+        msgData.reply ??
+        "No pude generar una respuesta.";
+
+      const assistantMessage: ChatMessageType = {
+        id: uuid(),
+        role: "assistant",
+        content: assistantContent,
+        createdAt: new Date(),
+      };
+
+      setMessages((prev) => [...prev, assistantMessage]);
     } catch (err) {
       console.error(err);
       setMessages((prev) => [
         ...prev,
-        { id: uuid(), role: "assistant", content: "😕 Ocurrió un error. Intenta de nuevo.", createdAt: new Date() },
+        {
+          id: uuid(),
+          role: "assistant",
+          content: "😕 Ocurrió un error. Intenta de nuevo.",
+          createdAt: new Date(),
+        },
       ]);
     } finally {
       setIsLoading(false);
@@ -141,20 +221,54 @@ export default function ChatPage() {
   };
 
   // Lógica de selección (Preservada de source: 23-27)
-  const handleSelectChat = async (chatId: string) => {
+   const handleSelectChat = async (chatId: string) => {
+    const { token } = getAuthData();
+    if (!token) {
+      alert("Tu sesión ha expirado. Vuelve a iniciar sesión.");
+      return;
+    }
+
     try {
       setIsLoading(true);
       setActiveChatId(chatId);
-      // En mobile, cerramos el sidebar al seleccionar
-      if (window.innerWidth < 768) setSidebarOpen(false); 
 
-      const res = await fetch(`/api/chats/${chatId}`);
+      if (typeof window !== "undefined" && window.innerWidth < 768) {
+        setSidebarOpen(false);
+      }
+
+      // GET /api/chat/{session_document_id}
+      const res = await fetch(`${baseUrl}/api/chat/${chatId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
       if (!res.ok) throw new Error("Error al cargar el chat");
+
       const data = await res.json();
-      
-      const loadedMessages: ChatMessageType[] = data.messages.map((m: any) => ({
-        id: m.id, role: m.role, content: m.content, createdAt: new Date(m.createdAt),
+      const session = data.data ?? data;
+
+      // En el doc se describe una entidad Chat-Session con chat_messages
+      const rawMessages: any[] =
+        session.chat_messages ?? session.messages ?? [];
+
+      const loadedMessages: ChatMessageType[] = rawMessages.map((m: any) => ({
+        id: String(m.id ?? uuid()),
+        role: m.role,
+        content: m.content,
+        createdAt: m.createdAt ? new Date(m.createdAt) : new Date(),
       }));
+
+      if (loadedMessages.length === 0) {
+        loadedMessages.push({
+          id: uuid(),
+          role: "assistant",
+          content:
+            "Esta sesión aún no tiene mensajes. ¿Qué te gustaría preguntar?",
+          createdAt: new Date(),
+        });
+      }
+
       setMessages(loadedMessages);
     } catch (err) {
       console.error(err);
@@ -163,10 +277,20 @@ export default function ChatPage() {
     }
   };
 
-  const handleNewChat = () => {
+
+    const handleNewChat = () => {
     setActiveChatId(null);
-    setMessages([{ id: uuid(), role: "assistant", content: "¿Qué aprenderemos hoy?", createdAt: new Date() }]);
-    if (window.innerWidth < 768) setSidebarOpen(false);
+    setMessages([
+      {
+        id: uuid(),
+        role: "assistant",
+        content: "¿Qué aprenderemos hoy?",
+        createdAt: new Date(),
+      },
+    ]);
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
   };
 
   return (
