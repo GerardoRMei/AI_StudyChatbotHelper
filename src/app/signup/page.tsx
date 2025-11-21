@@ -22,7 +22,7 @@ export default function SignUpPage() {
   });
 
   // Maneja los cambios en los inputs
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
@@ -31,7 +31,7 @@ export default function SignUpPage() {
   };
 
   // Avanzar al siguiente paso
-  const handleNext = (e) => {
+  const handleNext = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     // Aquí podrías añadir validación básica del paso 1 antes de avanzar
     if (formData.password !== formData.confirmPassword) {
@@ -50,7 +50,7 @@ export default function SignUpPage() {
     setStep(1);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
 
