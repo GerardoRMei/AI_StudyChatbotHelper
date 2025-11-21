@@ -99,11 +99,48 @@ export default function LoginPage() {
                 <button type="submit" disabled={isLoading} className="w-full rounded-lg bg-sky-400 text-white py-2.5 md:py-3 text-sm md:text-base font-semibold shadow-sm hover:bg-sky-500 disabled:opacity-70 transition-colors">
                   {isLoading ? "Iniciando..." : "Iniciar sesión"}
                 </button>
+                <p className="mt-2 text-xs md:text-sm text-center text-slate-500">
+                  ¿No tienes cuenta?{" "}
+                  <a
+                    href="/signup"
+                    className="font-semibold text-sky-500 hover:underline"
+                  >
+                    Crear una cuenta
+                  </a>
+                </p>
               </form>
             </div>
           </div>
         </section>
       </main>
+       <section className="border-t border-slate-100 bg-slate-50/60">
+        <div className="max-w-4xl mx-auto px-4 md:px-8 py-8 md:py-10 grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+          <div>
+            <p className="text-2xl md:text-3xl font-semibold text-slate-900">
+              10k+
+            </p>
+            <p className="mt-1 text-xs md:text-sm text-slate-600">
+              Estudiantes activos
+            </p>
+          </div>
+          <div>
+            <p className="text-2xl md:text-3xl font-semibold text-slate-900">
+              80k+
+            </p>
+            <p className="mt-1 text-xs md:text-sm text-slate-600">
+              Soluciones encontradas
+            </p>
+          </div>
+          <div>
+            <p className="text-2xl md:text-3xl font-semibold text-slate-900">
+              24/7
+            </p>
+            <p className="mt-1 text-xs md:text-sm text-slate-600">
+              Siempre disponible
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
