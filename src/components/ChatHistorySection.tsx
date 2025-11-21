@@ -9,14 +9,6 @@ interface ChatHistorySectionProps {
   onSelectChat: (chatId: string) => void;
   onNewChat?: () => void;
 }
-const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
-
-const getAuthData = () => {
-  if (typeof window === "undefined") return { token: null, studentId: null };
-  const token = localStorage.getItem("jwt");
-  const studentId = localStorage.getItem("studentId");
-  return { token, studentId };
-};
 
 export default function ChatHistorySection({
   selectedChatId,
@@ -28,37 +20,14 @@ export default function ChatHistorySection({
 
   useEffect(() => {
     const fetchChats = async () => {
-      const { token } = getAuthData();
-      if (!token) {
-        console.warn("No hay JWT en localStorage; no se puede cargar historial.");
-        return;
-      }
-
       try {
         setIsLoading(true);
-
-        // Asumimos un endpoint de listado:
-        // GET /api/chat  (protegido por JWT)
-        const res = await fetch(`${baseUrl}/api/chat`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
+        // TODO:  Ajustar a endpoint que ya tenemos
+        const res = await fetch("/api/chats");
         if (!res.ok) throw new Error("Error al obtener historial de chats");
 
         const data = await res.json();
-        const sessions = Array.isArray(data.data)
-          ? data.data
-          : data.sessions ?? [];
-
-        const mapped: ChatSummary[] = sessions.map((s: any) => ({
-          id: s.documentId ?? String(s.id),
-          title: s.title ?? "Sesión sin título",
-          createdAt: s.createdAt ?? new Date().toISOString(),
-        }));
-
-        setChats(mapped);
+        setChats(data.chats);
       } catch (err) {
         console.error(err);
       } finally {
