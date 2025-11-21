@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ChatMessage as ChatMessageType } from "../../types/chat";
 import ChatMessage from "../../components/ChatMessage";
@@ -9,16 +9,11 @@ import FileSection from "../../components/FileSection";
 import ChatHistorySection from "../../components/ChatHistorySection";
 import { v4 as uuid } from "uuid";
 
-// --- Tipos y Datos Mock ---
 type User = {
   name: string;
   email: string;
 };
 
-const mockUser: User = {
-  name: "Juan Pérez",
-  email: "a01234567@tec.mx",
-};
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
 
 const getAuthData = () => {
@@ -113,16 +108,55 @@ function Modal({ isOpen, onClose, title, children }: { isOpen: boolean; onClose:
 
 // --- Página Principal ---
 export default function ChatPage() {
+
   const [messages, setMessages] = useState<ChatMessageType[]>([
     { id: uuid(), role: "assistant", content: "¿Qué aprenderemos hoy?", createdAt: new Date() },
   ]);
-  
+
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
   const [isLoading, setIsLoading] = useState(false);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
 
   // Nuevos estados para la UI
   const [isSidebarOpen, setSidebarOpen] = useState(true);
   const [isMaterialsOpen, setMaterialsOpen] = useState(false);
+  
+  // Cargar datos del usuario al montar el componente
+    useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    try {
+      const studentRaw = localStorage.getItem("studentData");
+      const userRaw = localStorage.getItem("userData");
+
+      let name = "Estudiante";
+      let email = "";
+
+      if (studentRaw) {
+        const s = JSON.parse(studentRaw);
+        const first =
+          s.first_name || s.firstName || "";
+        const last =
+          s.last_name || s.lastName || "";
+        const full = `${first} ${last}`.trim();
+        if (full) name = full;
+      }
+
+      if (userRaw) {
+        const u = JSON.parse(userRaw);
+        // el email suele venir en user.email o user.username
+        email = u.email || u.username || email;
+        if (!name || name === "Estudiante") {
+          name = u.username || name;
+        }
+      }
+
+      setCurrentUser({ name, email });
+    } catch (err) {
+      console.error("Error leyendo usuario de localStorage:", err);
+    }
+  }, []);
 
   // HandleSend
  const handleSend = async (text: string) => {
@@ -360,7 +394,7 @@ export default function ChatPage() {
             </button>
 
             <div className="h-6 w-px bg-slate-200 mx-1"></div>
-            <UserBar user={mockUser} />
+            {currentUser && <UserBar user={currentUser} />}
           </div>
         </header>
 
