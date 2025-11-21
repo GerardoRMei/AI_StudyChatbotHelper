@@ -69,125 +69,143 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
-      <main className="flex-1 max-w-6xl mx-auto px-4 md:px-8 lg:px-12 py-10 lg:py-16 flex flex-col justify-between">
-        <section className="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-20">
-          {/* Columna izquierda: formulario */}
-          <div className="w-full lg:w-1/2">
-            {/* Placeholder para el logo, igual que en signup */}
-            <div className="mb-8 flex justify-center lg:justify-start">
-              <div className="h-10 w-32 rounded-md bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
-               <img
-                      src="/logo.png"
-                      alt="Logo"
-                      className="w-20 md:w-24 h-auto object-contain"
-                  />
+      {/* Hero principal */}
+      <main className="flex-1 flex flex-col">
+        <section className="flex-1 max-w-6xl mx-auto px-4 md:px-8 lg:px-10 py-10 lg:py-16 flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-16">
+          {/* Columna izquierda: logo grande + copy de colores */}
+          <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left gap-8">
+            {/* Área para la marca (placeholder) */}
+            <div className="w-56 md:w-64">
+              <div className="aspect-[4/3] w-full rounded-md border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center">
+                <img
+                  src="/logo.png"
+                  alt="Logo"
+                  className="max-h-full max-w-full object-contain"
+                />
               </div>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2">
-              Inicia sesión
-            </h1>
-            <p className="text-sm md:text-base text-slate-600 mb-6">
-              Accede a tu asistente de estudio personalizado.
-            </p>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1">
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Correo institucional
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  name="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm md:text-base shadow-sm 
-                              text-slate-700 placeholder:text-slate-400
-                              focus:outline-none focus:ring-2 focus:ring-slate-900"
-                  placeholder="a0XXXXXXX@tec.mx"
-                  autoComplete="email"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Contraseña
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  name="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm md:text-base shadow-sm 
-                            text-slate-700 placeholder:text-slate-400
-                            focus:outline-none focus:ring-2 focus:ring-slate-900"
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full rounded-lg bg-slate-900 text-white py-2.5 md:py-3 text-sm md:text-base font-medium shadow-sm hover:bg-slate-800 disabled:opacity-70 disabled:cursor-not-allowed transition-colors"
-              >
-                {isLoading ? "Iniciando sesión..." : "Entrar"}
-              </button>
-            </form>
-
-            <p className="mt-4 text-xs md:text-sm text-slate-500">
-              ¿Aún no tienes cuenta?{" "}
-              <a
-                href="/signup"
-                className="font-semibold text-slate-900 hover:underline"
-              >
-                Regístrate aquí
-              </a>
-            </p>
+            {/* Texto ESTUDIA MÁS FÁCIL… */}
+            <div className="font-extrabold leading-tight text-3xl md:text-4xl space-y-1 md:space-y-1.5">
+              <p className="text-sky-500">ESTUDIA MÁS</p>
+              <p className="text-sky-500">FÁCIL</p>
+              <p className="text-lime-500">CON TU PROPIO</p>
+              <p className="text-orange-500">ASISTENTE</p>
+              <p className="text-orange-500">INTELIGENTE</p>
+            </div>
           </div>
 
-          {/* Columna derecha: beneficios */}
-          <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-end text-center lg:text-right gap-6">
-            <div className="max-w-md">
-              <h2 className="text-2xl md:text-3xl font-semibold text-slate-900">
-                Tu copiloto de estudio,
-                <br className="hidden md:block" /> siempre contigo.
-              </h2>
-              <p className="mt-3 text-sm md:text-base text-slate-600">
-                Sube tus apuntes, genera resúmenes y practica con preguntas
-                inteligentes basadas en tus propios materiales.
-              </p>
-            </div>
+          {/* Columna derecha: tarjeta de login */}
+          <div className="w-full lg:w-[420px]">
+            <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_18px_45px_rgba(15,23,42,0.16)] px-6 py-7 md:px-8 md:py-8">
+              {/* Header de la tarjeta */}
+              <div className="flex flex-col items-center mb-6">
+                <div className="h-12 w-20 mb-3 flex items-center justify-center">
+                  <img
+                    src="/logo.png"
+                    alt="Logo pequeño"
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </div>
+                <h1 className="text-2xl md:text-3xl font-semibold text-slate-900">
+                  Vamos a estudiar
+                </h1>
+                <p className="mt-2 text-xs md:text-sm text-slate-500 text-center">
+                  Inicia sesión con tu cuenta institucional para continuar
+                </p>
+              </div>
 
-            <div className="grid grid-cols-2 gap-4 w-full max-w-md">
-              <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-left">
-                <p className="text-lg md:text-xl font-semibold text-slate-900">
-                  +{`100`}
+              <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="email"
+                      className="block text-xs md:text-sm font-semibold text-slate-800"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="email"
+                      type="email"
+                      name="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm md:text-base shadow-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                      placeholder="Ingresa tu correo electrónico"
+                      autoComplete="email"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="password"
+                      className="block text-xs md:text-sm font-semibold text-slate-800"
+                    >
+                      Contraseña
+                    </label>
+                    <input
+                      id="password"
+                      type="password"
+                      name="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm md:text-base shadow-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                      placeholder="Ingresa tu contraseña"
+                      autoComplete="current-password"
+                    />
+                  </div>
+                
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full rounded-lg bg-sky-400 text-white py-2.5 md:py-3 text-sm md:text-base font-semibold shadow-sm hover:bg-sky-500 disabled:opacity-70 disabled:cursor-not-allowed transition-colors"
+                >
+                  {isLoading ? "Iniciando sesión..." : "Iniciar sesión"}
+                </button>
+
+                <p className="mt-2 text-xs md:text-sm text-center text-slate-500">
+                  ¿No tienes cuenta?{" "}
+                  <a
+                    href="/signup"
+                    className="font-semibold text-sky-500 hover:underline"
+                  >
+                    Crear una cuenta
+                  </a>
                 </p>
-                <p className="text-xs md:text-sm text-slate-500">
-                  Horas de estudio ahorradas
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-left">
-                <p className="text-lg md:text-xl font-semibold text-slate-900">
-                  24/7
-                </p>
-                <p className="text-xs md:text-sm text-slate-500">
-                  Siempre disponible
-                </p>
-              </div>
+              </form>
             </div>
           </div>
         </section>
       </main>
+
+      <section className="border-t border-slate-100 bg-slate-50/60">
+        <div className="max-w-4xl mx-auto px-4 md:px-8 py-8 md:py-10 grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+          <div>
+            <p className="text-2xl md:text-3xl font-semibold text-slate-900">
+              10k+
+            </p>
+            <p className="mt-1 text-xs md:text-sm text-slate-600">
+              Estudiantes activos
+            </p>
+          </div>
+          <div>
+            <p className="text-2xl md:text-3xl font-semibold text-slate-900">
+              80k+
+            </p>
+            <p className="mt-1 text-xs md:text-sm text-slate-600">
+              Soluciones encontradas
+            </p>
+          </div>
+          <div>
+            <p className="text-2xl md:text-3xl font-semibold text-slate-900">
+              24/7
+            </p>
+            <p className="mt-1 text-xs md:text-sm text-slate-600">
+              Siempre disponible
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
