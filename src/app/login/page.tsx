@@ -76,17 +76,17 @@ export default function LoginPage() {
           <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left gap-8">
             {/* Área para la marca (placeholder) */}
             <div className="w-56 md:w-64">
-              <div className="aspect-[4/3] w-full rounded-md border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center">
+              <div className="mb-6 flex justify-center lg:justify-start">
                 <img
-                  src="/logo.png"
-                  alt="Logo"
-                  className="max-h-full max-w-full object-contain"
+                    src="/logo.png"
+                    alt="Logo"
+                    className="w-24 md:w-28 lg:w-32 h-auto object-contain"
                 />
               </div>
             </div>
 
             {/* Texto ESTUDIA MÁS FÁCIL… */}
-            <div className="font-extrabold leading-tight text-3xl md:text-4xl space-y-1 md:space-y-1.5">
+            <div className="text-4xl md:text-5xl font-extrabold leading-tight tracking-tight">
               <p className="text-sky-500">ESTUDIA MÁS</p>
               <p className="text-sky-500">FÁCIL</p>
               <p className="text-lime-500">CON TU PROPIO</p>
